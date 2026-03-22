@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-
+import CreateTrip from "./CreateTrip";
 import Navbar from "./Navbar";
 import Home from "./Home";
 import Trips from "./Trips";
@@ -11,6 +11,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/create-trip" element={<CreateTrip />} />
 
         {/* ================ WITH NAVBAR ================= */}
 

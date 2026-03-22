@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import axios from "axios";
 
 export default function SeatBooking() {
   const navigate = useNavigate();
@@ -7,9 +8,8 @@ export default function SeatBooking() {
 
   const [trip, setTrip] = useState(null);
   const [selectedSeat, setSelectedSeat] = useState(null);
-  const [bookedSeats, setBookedSeats] = useState([]);
 
-  // ✅ Load trip safely
+  // LOAD TRIP
   useEffect(() => {
     if (!location.state || !location.state.trip) {
       navigate("/trips");
@@ -18,59 +18,54 @@ export default function SeatBooking() {
     }
   }, [location.state, navigate]);
 
-  // ✅ Load booked seats for this trip
-  useEffect(() => {
-    if (trip) {
-      const stored = localStorage.getItem(`bookedSeats-${trip.id}`);
-      setBookedSeats(stored ? JSON.parse(stored) : []);
-    }
-  }, [trip]);
-
   if (!trip) return null;
 
-  const TOTAL_SEATS = trip.totalSeats;
+  const TOTAL_SEATS = trip.totalSeats || trip.seatsAvailable;
 
-  const confirmBooking = () => {
+  // ✅ CONFIRM BOOKING (CONNECTED TO BACKEND)
+  const confirmBooking = async () => {
+    if (trip.seatsAvailable <= 0) {
+      alert("No seats available ❌");
+      return;
+    }
+
     if (!selectedSeat) {
       alert("Please select a seat");
       return;
     }
 
-    const updatedBookedSeats = [...bookedSeats, selectedSeat];
+    try {
+      await axios.post("http://localhost:5000/api/rides/book", {
+        rideId: trip._id,
+      });
 
-    // Save booked seat
-    localStorage.setItem(
-      `bookedSeats-${trip.id}`,
-      JSON.stringify(updatedBookedSeats)
-    );
+      alert(`Seat ${selectedSeat} booked successfully ✅`);
 
-    // Tell Trips page to reduce seat count
-    localStorage.setItem(
-      "lastBookedTrip",
-      JSON.stringify({ id: trip.id })
-    );
-
-    alert(
-      `Seat ${selectedSeat} booked successfully in ${trip.vehicle} ✅`
-    );
-
-    navigate("/trips");
+      navigate("/trips");
+    } catch (err) {
+      alert(err.response?.data?.message || "Booking failed");
+    }
   };
 
   return (
     <div style={page}>
-      <h2>Seat Booking</h2>
+      <h2 style={{ color: "#ffcc00" }}>Seat Booking</h2>
 
-      {/* VEHICLE INFO */}
-      <p><b>Vehicle:</b> {trip.vehicle}</p>
-      <p><b>Driver:</b> {trip.driver}</p>
-      <p><b>Price:</b> ₹{trip.price}</p>
-      <p><b>Available Seats:</b> {trip.seats}</p>
+      {/* TRIP INFO */}
+      <div style={infoCard}>
+        <p><b>From:</b> {trip.from}</p>
+        <p><b>To:</b> {trip.to}</p>
+        <p><b>Vehicle:</b> {trip.vehicle || "Car"}</p>
+        <p><b>Price:</b> ₹{trip.price}</p>
+        <p>
+          <b>Available Seats:</b> {trip.seatsAvailable} / {TOTAL_SEATS}
+        </p>
+      </div>
 
-      {/* THEATRE FRONT */}
+      {/* FRONT */}
       <div style={screen}>FRONT</div>
 
-      {/* SEAT GRID */}
+      {/* SEATS */}
       <div
         style={{
           ...seatGrid,
@@ -84,7 +79,6 @@ export default function SeatBooking() {
       >
         {Array.from({ length: TOTAL_SEATS }).map((_, i) => {
           const seatNo = i + 1;
-          const isBooked = bookedSeats.includes(seatNo);
           const isSelected = seatNo === selectedSeat;
 
           return (
@@ -92,14 +86,11 @@ export default function SeatBooking() {
               key={seatNo}
               style={{
                 ...seat,
-                background: isBooked
-                  ? "#555"
-                  : isSelected
-                  ? "#4caf50"
-                  : "#2196f3",
-                cursor: isBooked ? "not-allowed" : "pointer",
+                background: isSelected ? "#4caf50" : "#ffcc00",
+                color: "#000",
+                cursor: "pointer",
               }}
-              onClick={() => !isBooked && setSelectedSeat(seatNo)}
+              onClick={() => setSelectedSeat(seatNo)}
             >
               {seatNo}
             </div>
@@ -107,15 +98,16 @@ export default function SeatBooking() {
         })}
       </div>
 
-      {/* LEGEND */}
-      <div style={legend}>
-        <span><b style={{ color: "#2196f3" }}>■</b> Available</span>
-        <span><b style={{ color: "#555" }}>■</b> Booked</span>
-        <span><b style={{ color: "#4caf50" }}>■</b> Selected</span>
-      </div>
-
-      <button style={confirmBtn} onClick={confirmBooking}>
-        Confirm Booking
+      {/* CONFIRM BUTTON */}
+      <button
+        style={{
+          ...confirmBtn,
+          background: trip.seatsAvailable === 0 ? "#444" : "#ffcc00",
+        }}
+        disabled={trip.seatsAvailable === 0}
+        onClick={confirmBooking}
+      >
+        {trip.seatsAvailable === 0 ? "Fully Booked" : "Confirm Booking"}
       </button>
     </div>
   );
@@ -127,9 +119,16 @@ const page = {
   minHeight: "100vh",
   background: "#121212",
   color: "white",
-  padding: "120px 40px",
+  padding: "100px 20px",
   textAlign: "center",
   fontFamily: "Poppins, sans-serif",
+};
+
+const infoCard = {
+  background: "#1e1e1e",
+  padding: "20px",
+  borderRadius: "15px",
+  marginBottom: "20px",
 };
 
 const screen = {
@@ -157,17 +156,10 @@ const seat = {
   fontWeight: "700",
 };
 
-const legend = {
-  display: "flex",
-  justifyContent: "center",
-  gap: "20px",
-  marginBottom: "20px",
-};
-
 const confirmBtn = {
   padding: "12px 30px",
-  background: "#ff9800",
   border: "none",
   borderRadius: "25px",
   fontWeight: "700",
+  cursor: "pointer",
 };

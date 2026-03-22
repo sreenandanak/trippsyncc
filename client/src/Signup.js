@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
+import axios from "axios";
 
 export default function Signup() {
   const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -14,10 +15,22 @@ export default function Signup() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Signup Data:", formData);
-    navigate("/"); // Redirect after signup
+
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/auth/signup",
+        formData
+      );
+
+      alert(res.data.message);
+
+      // Redirect to login after successful signup
+      navigate("/login");
+    } catch (err) {
+      alert(err.response?.data?.message || "Signup failed");
+    }
   };
 
   return (
@@ -27,7 +40,7 @@ export default function Signup() {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: "#121212", // dark background
+        backgroundColor: "#121212",
         fontFamily: "'Poppins', sans-serif",
         padding: "20px",
       }}
@@ -35,12 +48,12 @@ export default function Signup() {
       <form
         onSubmit={handleSubmit}
         style={{
-          backgroundColor: "#1e1e1e", // slightly lighter dark for form
+          backgroundColor: "#1e1e1e",
           padding: "40px",
           borderRadius: "15px",
           maxWidth: "400px",
           width: "100%",
-          boxShadow: "0 5px 20px rgba(0,0,0,0.7)", // dark shadow
+          boxShadow: "0 5px 20px rgba(0,0,0,0.7)",
         }}
       >
         <h2
@@ -62,6 +75,7 @@ export default function Signup() {
           required
           style={inputStyle}
         />
+
         <input
           type="email"
           name="email"
@@ -71,6 +85,7 @@ export default function Signup() {
           required
           style={inputStyle}
         />
+
         <input
           type="password"
           name="password"
@@ -105,8 +120,7 @@ export default function Signup() {
   );
 }
 
-
-// Input styles for dark mode
+// Input styles
 const inputStyle = {
   width: "100%",
   padding: "12px 15px",
@@ -114,7 +128,7 @@ const inputStyle = {
   borderRadius: "8px",
   border: "1px solid #333",
   fontSize: "16px",
-  backgroundColor: "#2a2a2a", // dark input background
+  backgroundColor: "#2a2a2a",
   color: "#ffffff",
   boxSizing: "border-box",
 };
@@ -126,11 +140,10 @@ const buttonStyle = {
   marginTop: "15px",
   borderRadius: "25px",
   border: "none",
-  backgroundColor: "#ffcc00", // yellow for contrast
+  backgroundColor: "#ffcc00",
   color: "#333",
   fontSize: "18px",
   fontWeight: "700",
   cursor: "pointer",
   transition: "transform 0.2s ease",
 };
-
